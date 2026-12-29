@@ -1,6 +1,6 @@
 import Organizer from "@/models/organizer.model";
 import { badRequest, handler, notFound, ok, readJson } from "@/lib/server/api";
-import { requireRole } from "@/lib/server/auth";
+import { requirePermission } from "@/lib/server/rbac";
 import { organizerDTO } from "@/lib/server/serialize";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
  */
 export const PATCH = handler(async (req, { params }) => {
   const { id } = await params;
-  await requireRole(req, "admin");
+  await requirePermission(req, "admin:access");
   const { verified, status } = await readJson(req);
 
   const patch = {};

@@ -31,6 +31,8 @@ export default function OrganizerOverview() {
     overrides,
     applications,
     hydrated,
+    apiLive,
+    currentUser,
     reset,
   } = useStore();
   const current = useCurrentOrganizer();
@@ -64,6 +66,47 @@ export default function OrganizerOverview() {
     [boards]
   );
 
+  // Live mode RBAC gates (server-side checks remain the authority).
+  if (hydrated && apiLive && currentUser?.role !== "organizer") {
+    return (
+      <section className="mx-auto max-w-6xl px-6 pt-28">
+        <div className="surface mx-auto max-w-xl rounded-[2rem] px-8 py-14 text-center">
+          <Building2 size={32} className="mx-auto text-brand-300" />
+          <h1 className="mt-5 font-display text-2xl font-bold">Organizers only</h1>
+          <p className="mx-auto mt-2 max-w-sm text-sm text-sand-400">
+            Sign in with an organizer account to open your console.
+          </p>
+          <div className="mt-7 flex flex-wrap justify-center gap-3">
+            <Link href="/login?next=/organizer" className={cn(btnPrimary, "px-5 py-2.5 text-[13px]")}>
+              Sign in <ArrowRight size={14} />
+            </Link>
+            <Link href="/register" className={cn(btnGhost, "px-5 py-2.5 text-[13px]")}>
+              Create organizer account
+            </Link>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  if (hydrated && apiLive && currentUser?.role === "organizer" && !currentUser.organizerId) {
+    return (
+      <section className="mx-auto max-w-6xl px-6 pt-28">
+        <div className="surface mx-auto max-w-xl rounded-[2rem] px-8 py-14 text-center">
+          <Building2 size={32} className="mx-auto text-brand-300" />
+          <h1 className="mt-5 font-display text-2xl font-bold">Finish setting up</h1>
+          <p className="mx-auto mt-2 max-w-sm text-sm text-sand-400">
+            Your organizer account exists, but no organization profile yet —
+            register one to start publishing events.
+          </p>
+          <Link href="/organizer/register" className={cn(btnPrimary, "mt-7 px-5 py-2.5 text-[13px]")}>
+            Register your organization <ArrowRight size={14} />
+          </Link>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="mx-auto max-w-6xl px-6 pt-28">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -82,21 +125,29 @@ export default function OrganizerOverview() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-2 rounded-full border border-cream-50/12 bg-ink-900 py-2 pl-3.5 pr-2 text-xs">
-            <Building2 size={13} className="text-brand-300" />
-            <span className="text-sand-500">Acting as</span>
-            <select
-              value={currentOrganizerId}
-              onChange={(e) => setCurrentOrganizer(e.target.value)}
-              className="appearance-none bg-transparent font-semibold text-cream-50 outline-none"
-            >
-              {organizers.map((o) => (
-                <option key={o.id} value={o.id} className="bg-ink-900">
-                  {o.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          {apiLive ? (
+            <span className="flex items-center gap-2 rounded-full border border-cream-50/12 bg-ink-900 py-2 pl-3.5 pr-3.5 text-xs">
+              <Building2 size={13} className="text-brand-300" />
+              <span className="text-sand-500">Organizer</span>
+              <span className="font-semibold text-cream-50">{current?.name || "—"}</span>
+            </span>
+          ) : (
+            <label className="flex items-center gap-2 rounded-full border border-cream-50/12 bg-ink-900 py-2 pl-3.5 pr-2 text-xs">
+              <Building2 size={13} className="text-brand-300" />
+              <span className="text-sand-500">Acting as</span>
+              <select
+                value={currentOrganizerId}
+                onChange={(e) => setCurrentOrganizer(e.target.value)}
+                className="appearance-none bg-transparent font-semibold text-cream-50 outline-none"
+              >
+                {organizers.map((o) => (
+                  <option key={o.id} value={o.id} className="bg-ink-900">
+                    {o.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <Link href="/organizer/register" className={cn(btnGhost, "px-4 py-2.5 text-xs")}>
             <UserPen size={14} /> Register organizer
           </Link>

@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Menu, Ticket, X } from "lucide-react";
+import { LogOut, Menu, Ticket, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useStore } from "@/lib/store";
 
 const LINKS = [
   { href: "/", label: "Explore" },
@@ -13,9 +14,12 @@ const LINKS = [
   { href: "/admin", label: "Admin" },
 ];
 
+const ROLE_LABELS = { admin: "Admin", organizer: "Organizer", vendor: "Vendor" };
+
 export default function Navbar() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const { currentUser, logout } = useStore();
 
   const isActive = (href) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
@@ -59,6 +63,28 @@ export default function Navbar() {
         </div>
 
         <div className="flex items-center gap-2">
+          {currentUser ? (
+            <>
+              <span className="hidden items-center gap-2 rounded-full border border-cream-50/12 bg-ink-900 px-3.5 py-2 text-xs font-medium text-sand-300 lg:inline-flex">
+                <span className="h-1.5 w-1.5 rounded-full bg-brand-400" />
+                {currentUser.name} · {ROLE_LABELS[currentUser.role] || currentUser.role}
+              </span>
+              <button
+                type="button"
+                onClick={() => logout()}
+                className="hidden items-center gap-1.5 rounded-full border border-cream-50/15 px-4 py-2 text-[13px] font-medium text-sand-300 transition hover:border-rose-400/40 hover:text-rose-300 md:inline-flex"
+              >
+                <LogOut size={14} /> Sign out
+              </button>
+            </>
+          ) : (
+            <Link
+              href="/login"
+              className="hidden rounded-full border border-cream-50/15 px-4 py-2 text-[13px] font-medium text-sand-300 transition hover:border-brand-400/60 hover:text-brand-300 md:inline-flex"
+            >
+              Sign in
+            </Link>
+          )}
           <Link
             href="/#events"
             className="hidden items-center gap-2 rounded-full bg-brand-400 px-5 py-2.5 font-display text-[13px] font-semibold text-ink-950 transition-all hover:bg-brand-300 hover:shadow-glow active:scale-[0.97] md:inline-flex"
@@ -91,6 +117,26 @@ export default function Navbar() {
               {l.label}
             </Link>
           ))}
+          {currentUser ? (
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                logout();
+              }}
+              className="mt-1 flex w-full items-center gap-2 rounded-2xl px-4 py-3 text-left font-display text-base font-semibold text-cream-50"
+            >
+              <LogOut size={17} /> Sign out ({currentUser.name})
+            </button>
+          ) : (
+            <Link
+              href="/login"
+              onClick={() => setOpen(false)}
+              className="block rounded-2xl px-4 py-3 font-display text-base font-semibold text-brand-300"
+            >
+              Sign in
+            </Link>
+          )}
           <Link
             href="/#events"
             onClick={() => setOpen(false)}

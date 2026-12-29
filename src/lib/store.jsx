@@ -35,9 +35,9 @@ import {
  *    fixtures + localStorage so the site is never blank. Seeding the
  *    database flips it to live mode on the next load.
  *
- * Auth note: the UI has no sign-in screens (by design, per the docs), so
- * live-mode calls authenticate as the known seeded demo accounts. Replace
- * `getToken()` with a real session flow when adding login UI.
+ * Auth: live mode uses the real httpOnly session cookie (see /login and
+ * /register). RBAC is enforced server-side (src/lib/server/rbac.js); the
+ * client only mirrors it for UX (guards, hiding irrelevant actions).
  */
 
 const KEY = "bme-state-v2";
@@ -46,30 +46,17 @@ const KEY = "bme-state-v2";
 /*  API helpers (same-origin fetch → Next.js route handlers)           */
 /* ------------------------------------------------------------------ */
 
-const DEMO_PASSWORDS = {
-  "admin@bookmyevent.in": "Admin@123",
-  "hello@addaevents.in": "Organizer@123",
-  "events@bengaltech.club": "Organizer@123",
-  "vendor@demo.in": "Vendor@123",
-};
-/* Accounts created through the organizer sign-up form get this demo password
-   so the store can keep acting as them in live mode. */
-const SIGNUP_PASSWORD = "Organizer@123";
-
-const tokenCache = new Map();
-
-async function fetchJson(path, { method = "GET", body, token, timeout = 12000 } = {}) {
+async function fetchJson(path, { method = "GET", body, timeout = 12000 } = {}) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeout);
   try {
     const res = await fetch(path, {
       method,
+      // The httpOnly session cookie carries auth (same-origin); never cache API GETs.
       credentials: "same-origin",
+      ...(method === "GET" ? { cache: "no-store" } : {}),
       signal: ctrl.signal,
-      headers: {
-        "content-type": "application/json",
-        ...(token ? { authorization: `Bearer ${token}` } : {}),
-      },
+      headers: { "content-type": "application/json" },
       body: body ? JSON.stringify(body) : undefined,
     });
     const json = await res.json().catch(() => null);
@@ -79,27 +66,6 @@ async function fetchJson(path, { method = "GET", body, token, timeout = 12000 } 
   } finally {
     clearTimeout(timer);
   }
-}
-
-async function getToken(email, password) {
-  const key = String(email || "").toLowerCase();
-  if (!key) throw new Error("No account email available");
-  if (tokenCache.has(key)) return tokenCache.get(key);
-  const data = await fetchJson("/api/auth/login", {
-    method: "POST",
-    body: { email: key, password: password || DEMO_PASSWORDS[key] || SIGNUP_PASSWORD },
-  });
-  if (!data?.token) throw new Error("Login did not return a token");
-  tokenCache.set(key, data.token);
-  return data.token;
-}
-
-const tokenForAdmin = () => getToken("admin@bookmyevent.in");
-const tokenForVendor = () => getToken("vendor@demo.in");
-
-async function tokenForOrganizer(state, organizerId) {
-  const email = state.organizers.find((o) => o.id === organizerId)?.email;
-  return getToken(email);
 }
 
 /* ------------------------------------------------------------------ */
@@ -219,6 +185,7 @@ const seedState = () => ({
   applications: SEED_APPLICATIONS,
   overrides: {}, // { [eventId]: { [stallId]: "booked" } }
   demoVendorId: null,
+  currentUser: null,
   apiLive: false,
 });
 
@@ -326,6 +293,12 @@ function reducer(state, action) {
     }
     case "setSettings":
       return { ...state, settings: action.settings };
+    case "setUser":
+      return {
+        ...state,
+        currentUser: action.user,
+        currentOrganizerId: action.user?.organizerId || state.currentOrganizerId,
+      };
 
     /* ---------------- vendor flow ---------------- */
     case "submit":
@@ -451,18 +424,28 @@ export function StoreProvider({ children }) {
       const data = await fetchJson("/api/bootstrap", { timeout: 8000 });
       if (!data?.events?.length) throw new Error("API returned no events (unseeded?)");
 
+      // Who is signed in? (cookie session — nulls when signed out)
+      const me = await fetchJson("/api/auth/me", { timeout: 8000 }).catch(() => ({
+        user: null,
+        organizer: null,
+      }));
+
       // Drafts/unpublished events only show up in the admin list — merge it
-      // in when we can sign in as the demo admin.
+      // in for signed-in admins.
       let allEvents = null;
-      try {
-        const token = await tokenForAdmin();
-        const admin = await fetchJson("/api/admin/events", { token, timeout: 8000 });
-        allEvents = admin?.events || null;
-      } catch {
-        /* bootstrap events alone are enough for the public UI */
+      if (me?.user?.role === "admin") {
+        try {
+          const admin = await fetchJson("/api/admin/events", { timeout: 8000 });
+          allEvents = admin?.events || null;
+        } catch {
+          /* bootstrap events alone are enough for the public UI */
+        }
       }
 
       const payload = apiStateFromBootstrap(data, allEvents);
+      payload.currentUser = me?.user || null;
+      if (me?.organizer?.id) payload.currentOrganizerId = me.organizer.id;
+      else if (me?.user?.organizerId) payload.currentOrganizerId = me.user.organizerId;
       if (!payload) throw new Error("Could not map API state");
       dispatch({ type: "hydrateApi", payload });
       try {
@@ -533,10 +516,8 @@ export function StoreProvider({ children }) {
         if (!isLive()) return;
         (async () => {
           try {
-            const token = await tokenForVendor();
             const data = await fetchJson("/api/applications", {
               method: "POST",
-              token,
               body: {
                 eventSlug: app.eventId,
                 businessName: app.businessName,
@@ -569,10 +550,9 @@ export function StoreProvider({ children }) {
         if (!isLive() || !before) return;
         (async () => {
           try {
-            const token = await tokenForVendor();
             const data = await fetchJson(
               `/api/applications/${encodeURIComponent(id)}/choose-stall`,
-              { method: "POST", token, body: { stallId } }
+              { method: "POST", body: { stallId } }
             );
             reconcileApplication(data.application, before.eventId);
             syncAvailability(before.eventId, data.availability);
@@ -589,13 +569,9 @@ export function StoreProvider({ children }) {
         if (!isLive() || !before) return;
         (async () => {
           try {
-            const organizerId =
-              stateRef.current.events.find((e) => e.id === before.eventId)?.organizerId ||
-              stateRef.current.currentOrganizerId;
-            const token = await tokenForOrganizer(stateRef.current, organizerId);
             const data = await fetchJson(
               `/api/applications/${encodeURIComponent(id)}/approve`,
-              { method: "POST", token, body: {} }
+              { method: "POST", body: {} }
             );
             reconcileApplication(data.application, before.eventId);
             syncAvailability(before.eventId, data.availability);
@@ -610,13 +586,9 @@ export function StoreProvider({ children }) {
         if (!isLive() || !before) return;
         (async () => {
           try {
-            const organizerId =
-              stateRef.current.events.find((e) => e.id === before.eventId)?.organizerId ||
-              stateRef.current.currentOrganizerId;
-            const token = await tokenForOrganizer(stateRef.current, organizerId);
             const data = await fetchJson(
               `/api/applications/${encodeURIComponent(id)}/reject`,
-              { method: "POST", token, body: {} }
+              { method: "POST", body: {} }
             );
             reconcileApplication(data.application, before.eventId);
           } catch (err) {
@@ -625,17 +597,20 @@ export function StoreProvider({ children }) {
         })();
       },
       registerOrganizer: (organizer) => {
-        dispatch({ type: "registerOrganizer", organizer });
+        // `password` (from the sign-up form) is used once to create the
+        // account in live mode and never stored in state/localStorage.
+        const { password, ...safeOrganizer } = organizer;
+        dispatch({ type: "registerOrganizer", organizer: safeOrganizer });
         if (!isLive()) return;
         (async () => {
           try {
-            const email = organizer.email.toLowerCase();
-            const password = DEMO_PASSWORDS[email] || SIGNUP_PASSWORD;
-            let token;
-            try {
-              token = await getToken(email, password);
-            } catch {
-              await fetchJson("/api/auth/register", {
+            const me = stateRef.current.currentUser;
+            if (!me) {
+              if (!password) {
+                warn("registerOrganizer", new Error("Create an account with a password first"));
+                return;
+              }
+              const data = await fetchJson("/api/auth/register", {
                 method: "POST",
                 body: {
                   role: "organizer",
@@ -645,12 +620,16 @@ export function StoreProvider({ children }) {
                   phone: organizer.phone,
                 },
               });
-              tokenCache.delete(email);
-              token = await getToken(email, password);
+              dispatch({ type: "setUser", user: data.user });
+            } else if (me.role !== "organizer") {
+              warn(
+                "registerOrganizer",
+                new Error("Sign in with an organizer account to create a profile")
+              );
+              return;
             }
             const data = await fetchJson("/api/organizers/register", {
               method: "POST",
-              token,
               body: {
                 name: organizer.name,
                 contact: organizer.contact,
@@ -665,21 +644,30 @@ export function StoreProvider({ children }) {
               oldId: organizer.id,
               organizer: data.organizer,
             });
+            try {
+              const fresh = await fetchJson("/api/auth/me");
+              if (fresh?.user) dispatch({ type: "setUser", user: fresh.user });
+            } catch {}
           } catch (err) {
             warn("registerOrganizer", err);
           }
         })();
       },
-      setCurrentOrganizer: (id) => dispatch({ type: "setCurrentOrganizer", id }),
+      setCurrentOrganizer: (id) => {
+        const s = stateRef.current;
+        // Live mode: an organizer can only ever act as themselves (RBAC);
+        // the identity switcher is a demo-mode convenience.
+        if (s.apiLive && s.currentUser?.organizerId && id !== s.currentUser.organizerId)
+          return;
+        dispatch({ type: "setCurrentOrganizer", id });
+      },
       createEvent: (event, layout) => {
         dispatch({ type: "createEvent", event, layout });
         if (!isLive()) return;
         (async () => {
           try {
-            const token = await tokenForOrganizer(stateRef.current, event.organizerId);
             const data = await fetchJson("/api/events", {
               method: "POST",
-              token,
               body: {
                 name: event.name,
                 tagline: event.tagline,
@@ -721,10 +709,8 @@ export function StoreProvider({ children }) {
         if (!isLive()) return;
         (async () => {
           try {
-            const token = await tokenForAdmin();
             const data = await fetchJson("/api/admin/settings", {
               method: "PATCH",
-              token,
               body: patch,
             });
             dispatch({ type: "setSettings", settings: data.settings });
@@ -741,10 +727,8 @@ export function StoreProvider({ children }) {
         if (!isLive()) return;
         (async () => {
           try {
-            const token = await tokenForAdmin();
             const data = await fetchJson(`/api/admin/organizers/${encodeURIComponent(id)}`, {
               method: "PATCH",
-              token,
               body: { status: target },
             });
             dispatch({ type: "patchOrganizer", organizer: data.organizer });
@@ -761,10 +745,8 @@ export function StoreProvider({ children }) {
         if (!isLive()) return;
         (async () => {
           try {
-            const token = await tokenForAdmin();
             const data = await fetchJson(`/api/admin/organizers/${encodeURIComponent(id)}`, {
               method: "PATCH",
-              token,
               body: { verified: target },
             });
             dispatch({ type: "patchOrganizer", organizer: data.organizer });
@@ -781,10 +763,8 @@ export function StoreProvider({ children }) {
         if (!isLive()) return;
         (async () => {
           try {
-            const token = await tokenForAdmin();
             const data = await fetchJson(`/api/admin/events/${encodeURIComponent(id)}`, {
               method: "PATCH",
-              token,
               body: { published: target },
             });
             dispatch({ type: "patchEvent", event: data.event });
@@ -801,10 +781,8 @@ export function StoreProvider({ children }) {
         if (!isLive()) return;
         (async () => {
           try {
-            const token = await tokenForAdmin();
             const data = await fetchJson(`/api/admin/events/${encodeURIComponent(id)}`, {
               method: "PATCH",
-              token,
               body: { featured: target },
             });
             dispatch({ type: "patchEvent", event: data.event });
@@ -813,6 +791,35 @@ export function StoreProvider({ children }) {
             dispatch({ type: "toggleEventFeatured", id }); // revert
           }
         })();
+      },
+
+      /* ---------------- auth (session cookie) ---------------- */
+      login: async (email, password) => {
+        const data = await fetchJson("/api/auth/login", {
+          method: "POST",
+          body: { email, password },
+        });
+        dispatch({ type: "setUser", user: data.user });
+        try {
+          const me = await fetchJson("/api/auth/me");
+          if (me?.user) dispatch({ type: "setUser", user: me.user });
+        } catch {}
+        return data.user;
+      },
+      register: async (payload) => {
+        const data = await fetchJson("/api/auth/register", {
+          method: "POST",
+          body: payload,
+        });
+        dispatch({ type: "setUser", user: data.user });
+        return data.user;
+      },
+      logout: async () => {
+        try {
+          await fetchJson("/api/auth/logout", { method: "POST", body: {} });
+        } catch {}
+        dispatch({ type: "setUser", user: null });
+        if (stateRef.current.apiLive) loadApi().catch(() => {});
       },
 
       reset: () => {

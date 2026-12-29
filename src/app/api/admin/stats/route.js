@@ -4,13 +4,13 @@ import Event from "@/models/event.model";
 import Organizer from "@/models/organizer.model";
 import { getSettings } from "@/models/settings.model";
 import { handler, ok } from "@/lib/server/api";
-import { requireRole } from "@/lib/server/auth";
+import { requirePermission } from "@/lib/server/rbac";
 
 export const dynamic = "force-dynamic";
 
 /** GET /api/admin/stats — platform control-room numbers */
 export const GET = handler(async (req) => {
-  await requireRole(req, "admin");
+  await requirePermission(req, "admin:access");
   const settings = await getSettings();
 
   const [organizers, suspended, events, published, bookings, apps] =

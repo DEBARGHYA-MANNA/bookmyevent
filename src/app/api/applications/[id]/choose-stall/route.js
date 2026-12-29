@@ -1,6 +1,6 @@
 import Application from "@/models/application.model";
 import { badRequest, handler, notFound, ok, readJson } from "@/lib/server/api";
-import { requireRole } from "@/lib/server/auth";
+import { requirePermission } from "@/lib/server/rbac";
 import { availabilityFor, chooseStall } from "@/lib/server/allotment";
 import { applicationDTO } from "@/lib/server/serialize";
 
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
  */
 export const POST = handler(async (req, { params }) => {
   const { id } = await params;
-  const user = await requireRole(req, "vendor");
+  const user = await requirePermission(req, "applications:chooseStall");
   const { stallId } = await readJson(req);
 
   if (!stallId || !/^[A-H]-\d+$/.test(stallId))

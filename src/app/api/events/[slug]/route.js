@@ -9,7 +9,8 @@ import {
   ok,
   readJson,
 } from "@/lib/server/api";
-import { currentUser, requireRole } from "@/lib/server/auth";
+import { currentUser } from "@/lib/server/auth";
+import { requirePermission } from "@/lib/server/rbac";
 import { eventDTO } from "@/lib/server/serialize";
 import { availability, validateLayout } from "@/lib/server/stalls";
 
@@ -43,7 +44,7 @@ export const GET = handler(async (req, { params }) => {
 /** PATCH /api/events/:slug — owner updates basics / layout / publish state */
 export const PATCH = handler(async (req, { params }) => {
   const { slug } = await params;
-  const user = await requireRole(req, "organizer", "admin");
+  const user = await requirePermission(req, "events:update");
   const event = await bySlugOrId(slug);
   if (!event) throw notFound("Event not found");
 
@@ -84,15 +85,16 @@ export const PATCH = handler(async (req, { params }) => {
 /** DELETE /api/events/:slug — only while nothing is booked */
 export const DELETE = handler(async (req, { params }) => {
   const { slug } = await params;
-  const user = await requireRole(req, "organizer", "admin");
+  const user = await requirePermission(req, "events:delete");
   const event = await bySlugOrId(slug);
   if (!event) throw notFound("Event not found");
 
-  if (
-    user.role === "organizer" &&
-    String(event.organizer?._id) !== String(user.organizer)
-  )
-    throw forbidden("This event belongs to another organizer");
+  if (user.role === "organizer") {
+    if (String(event.organizer?._id) !== String(user.organizer))
+      throw forbidden("This event belongs to another organizer");
+    if (event.organizer?.status !== "active")
+      throw forbidden("Your organizer account is suspended");
+  }
 
   const bookings = await Booking.countDocuments({ event: event._id });
   if (bookings > 0)

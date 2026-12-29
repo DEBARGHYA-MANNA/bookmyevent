@@ -64,14 +64,57 @@ export function toErrorResponse(err) {
  */
 export function handler(fn) {
   return async (req, ctx) => {
+    const started = Date.now();
+    let response;
     try {
       await connectDB();
       await assertNotMaintenance(req);
-      return await fn(req, ctx);
+      assertSameOriginForCookieAuth(req);
+      response = await fn(req, ctx);
     } catch (err) {
-      return toErrorResponse(err);
+      response = toErrorResponse(err);
     }
+    // Lightweight observability: one structured line per request (no bodies,
+    // no tokens) — route it to your log aggregator / p95 dashboard as-is.
+    console.info(
+      `[api] ${req.method} ${safePath(req)} ${response.status} ${Date.now() - started}ms`
+    );
+    return response;
   };
+}
+
+function safePath(req) {
+  try {
+    return new URL(req.url).pathname;
+  } catch {
+    return "?";
+  }
+}
+
+/**
+ * CSRF guard for cookie-authenticated mutations: when auth arrives via the
+ * httpOnly cookie (not a Bearer header) and the browser sends an Origin /
+ * Referer from a different host, reject. Bearer-token API clients and
+ * same-origin browser calls are unaffected. (SameSite=Lax is the second
+ * layer; this covers older browsers and sub-domain tricks.)
+ */
+export function assertSameOriginForCookieAuth(req) {
+  const method = (req.method || "GET").toUpperCase();
+  if (!["POST", "PUT", "PATCH", "DELETE"].includes(method)) return;
+  if (req.headers.get("authorization")?.startsWith("Bearer ")) return;
+  if (!/(?:^|;\s*)bme_token=/.test(req.headers.get("cookie") || "")) return;
+
+  const origin = req.headers.get("origin") || req.headers.get("referer");
+  if (!origin) return;
+  const host = req.headers.get("host");
+  if (!host) return;
+  try {
+    if (new URL(origin).host !== host)
+      throw new ApiError(403, "Cross-site request blocked");
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    /* unparseable origin → let the route's own auth decide */
+  }
 }
 
 /**

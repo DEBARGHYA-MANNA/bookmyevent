@@ -1,6 +1,7 @@
 import Application from "@/models/application.model";
-import { handler, notFound, ok } from "@/lib/server/api";
-import { requireRole } from "@/lib/server/auth";
+import Organizer from "@/models/organizer.model";
+import { forbidden, handler, notFound, ok } from "@/lib/server/api";
+import { requirePermission } from "@/lib/server/rbac";
 import { approveApplication, availabilityFor } from "@/lib/server/allotment";
 import { applicationDTO } from "@/lib/server/serialize";
 
@@ -21,7 +22,12 @@ const resolveId = async (id) => {
  */
 export const POST = handler(async (req, { params }) => {
   const { id } = await params;
-  const user = await requireRole(req, "organizer", "admin");
+  const user = await requirePermission(req, "applications:approve");
+  if (user.role === "organizer") {
+    const org = await Organizer.findById(user.organizer).select("status").lean();
+    if (org?.status !== "active")
+      throw forbidden("Your organizer account is suspended");
+  }
   const appId = await resolveId(id);
 
   const result = await approveApplication(

@@ -12,7 +12,7 @@ const inputCls =
   "w-full rounded-xl border border-cream-50/[0.12] bg-ink-900 px-4 py-3 text-sm text-cream-50 outline-none transition placeholder:text-cream-50/30 focus:border-brand-400/60 focus:ring-2 focus:ring-brand-400/15";
 
 export default function OrganizerRegister() {
-  const { settings, registerOrganizer } = useStore();
+  const { settings, registerOrganizer, currentUser, apiLive } = useStore();
   const [form, setForm] = useState({
     name: "",
     contact: "",
@@ -20,6 +20,7 @@ export default function OrganizerRegister() {
     phone: "",
     city: "Kolkata",
     about: "",
+    password: "",
   });
   const [errors, setErrors] = useState({});
   const [done, setDone] = useState(null);
@@ -38,6 +39,13 @@ export default function OrganizerRegister() {
     if (!form.contact.trim()) er.contact = "Contact person is required";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) er.email = "Enter a valid email";
     if (form.phone.replace(/\D/g, "").length < 10) er.phone = "Enter a 10-digit phone";
+    if (
+      !currentUser &&
+      (form.password.length < 10 ||
+        !/[A-Za-z]/.test(form.password) ||
+        !/\d/.test(form.password))
+    )
+      er.password = "Set a password of 10+ characters (letter + number)";
     setErrors(er);
     if (Object.keys(er).length) return;
 
@@ -52,12 +60,13 @@ export default function OrganizerRegister() {
       rating: null,
       eventsHosted: 0,
       joinedAt: new Date().toISOString().slice(0, 10),
+      password: form.password || undefined,
       verified: !!settings.autoVerifyOrganizers,
       status: "active",
     };
     registerOrganizer(organizer);
     setDone(organizer);
-  }, [form, registerOrganizer, settings.autoVerifyOrganizers]);
+  }, [form, registerOrganizer, settings.autoVerifyOrganizers, currentUser]);
 
   if (!settings.allowOrganizerSignup) {
     return (
@@ -69,6 +78,47 @@ export default function OrganizerRegister() {
             The master admin has temporarily closed new organizer registrations.
             Write to {settings.supportEmail} to get onboarded manually.
           </p>
+        </div>
+      </Shell>
+    );
+  }
+
+  if (apiLive && currentUser?.role === "organizer" && currentUser.organizerId) {
+    return (
+      <Shell>
+        <div className="surface mx-auto max-w-xl rounded-[2rem] px-8 py-14 text-center">
+          <Building2 size={32} className="mx-auto text-brand-300" />
+          <h1 className="mt-5 font-display text-2xl font-bold">Organization already registered</h1>
+          <p className="mx-auto mt-2 max-w-sm text-sm text-sand-400">
+            You&apos;re signed in as an organizer with a profile — head to your
+            console to manage events.
+          </p>
+          <Link href="/organizer" className={cn(btnPrimary, "mt-7")}>
+            Open console <ArrowRight size={15} />
+          </Link>
+        </div>
+      </Shell>
+    );
+  }
+
+  if (apiLive && currentUser && currentUser.role !== "organizer") {
+    return (
+      <Shell>
+        <div className="surface mx-auto max-w-xl rounded-[2rem] px-8 py-14 text-center">
+          <Building2 size={32} className="mx-auto text-sand-400" />
+          <h1 className="mt-5 font-display text-2xl font-bold">Organizer accounts only</h1>
+          <p className="mx-auto mt-2 max-w-sm text-sm text-sand-400">
+            You&apos;re signed in as a {currentUser.role}. Sign in with an
+            organizer account — or create one — to register an organization.
+          </p>
+          <div className="mt-7 flex flex-wrap justify-center gap-3">
+            <Link href="/register" className={btnPrimary}>
+              Create organizer account <ArrowRight size={15} />
+            </Link>
+            <Link href="/login?next=/organizer/register" className={btnGhost}>
+              Sign in
+            </Link>
+          </div>
         </div>
       </Shell>
     );
@@ -140,6 +190,11 @@ export default function OrganizerRegister() {
             <Field label="Phone" error={errors.phone}>
               <input inputMode="tel" className={inputCls} placeholder="98XXXXXXXX" value={form.phone} onChange={set("phone")} />
             </Field>
+            {!currentUser && (
+              <Field label="Account password" error={errors.password} hint="for your organizer login" className="sm:col-span-2">
+                <input type="password" className={inputCls} placeholder="10+ characters, letter + number" value={form.password} onChange={set("password")} autoComplete="new-password" />
+              </Field>
+            )}
             <Field label="About the team" hint="optional" className="sm:col-span-2">
               <textarea rows={3} className={cn(inputCls, "resize-none")} placeholder="What kind of events do you run?" value={form.about} onChange={set("about")} />
             </Field>

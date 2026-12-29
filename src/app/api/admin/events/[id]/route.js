@@ -1,6 +1,6 @@
 import Event from "@/models/event.model";
 import { badRequest, handler, notFound, ok, readJson } from "@/lib/server/api";
-import { requireRole } from "@/lib/server/auth";
+import { requirePermission } from "@/lib/server/rbac";
 import { eventDTO } from "@/lib/server/serialize";
 
 export const dynamic = "force-dynamic";
@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 /** PATCH /api/admin/events/:id   { published?, featured? } — id or slug */
 export const PATCH = handler(async (req, { params }) => {
   const { id } = await params;
-  await requireRole(req, "admin");
+  await requirePermission(req, "admin:access");
   const { published, featured } = await readJson(req);
 
   const patch = {};

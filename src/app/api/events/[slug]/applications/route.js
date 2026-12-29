@@ -1,7 +1,7 @@
 import Application from "@/models/application.model";
 import Event from "@/models/event.model";
 import { forbidden, handler, notFound, ok } from "@/lib/server/api";
-import { requireRole } from "@/lib/server/auth";
+import { requirePermission } from "@/lib/server/rbac";
 import { applicationDTO } from "@/lib/server/serialize";
 import { availability, bookedSet } from "@/lib/server/stalls";
 
@@ -12,7 +12,7 @@ const ORDER = { pending: 0, offer: 1, approved: 2, rejected: 3 };
 /** GET /api/events/:slug/applications?status= — organizer review board */
 export const GET = handler(async (req, { params }) => {
   const { slug } = await params;
-  const user = await requireRole(req, "organizer", "admin");
+  const user = await requirePermission(req, "events:readApplications");
 
   const event = await Event.findOne({ slug });
   if (!event) throw notFound("Event not found");

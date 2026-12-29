@@ -247,7 +247,7 @@ one `npm start`, no CORS.
 | Connection | Promise memoized on `globalThis` → exactly one pool per process, survives hot reload |
 | Isolation | Everything server-only sits in `src/lib/server/` and `src/models/`; client bundles never import it |
 | Errors | One `handler()` wrapper connects, catches, and maps `ApiError` / Mongoose `ValidationError` / `CastError` / `E11000` / connection loss to clean JSON |
-| Auth | bcrypt hashes + JWT in an `httpOnly` cookie, with `Authorization: Bearer` also accepted |
+| Auth + RBAC | Argon2id hashes (legacy bcrypt upgraded on login) + JWT in an `httpOnly` cookie (Bearer also accepted); centralized permission matrix (`lib/permissions.js` + `server/rbac.js`) enforced per route with ownership checks; login/register rate-limiting, CSRF origin guard, security headers |
 | Stalls | Derived from the layout, never stored — only `bookings` rows persist |
 | Concurrency | Unique index on `bookings {event, stallId}` + transaction when available + bounded retry on `E11000` |
 | Degradation | `/api/health` stays 200 and reports `db: "down"`; data routes return `503` with a clear message |
