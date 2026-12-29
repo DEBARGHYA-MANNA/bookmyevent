@@ -4,6 +4,7 @@ import { forbidden, handler, notFound, ok } from "@/lib/server/api";
 import { requirePermission } from "@/lib/server/rbac";
 import { rejectApplication } from "@/lib/server/allotment";
 import { applicationDTO } from "@/lib/server/serialize";
+import { decodeId } from "@/lib/server/publicId";
 
 export const dynamic = "force-dynamic";
 
@@ -17,8 +18,8 @@ export const POST = handler(async (req, { params }) => {
       throw forbidden("Your organizer account is suspended");
   }
 
-  let appId = id;
-  if (!/^[0-9a-f]{24}$/i.test(id)) {
+  let appId = decodeId(id) || id;
+  if (!decodeId(id)) {
     const doc = await Application.findOne({ code: id }).select("_id").lean();
     if (!doc) throw notFound("Application not found");
     appId = doc._id;

@@ -2,14 +2,17 @@ import Application from "@/models/application.model";
 import { forbidden, handler, notFound, ok } from "@/lib/server/api";
 import { requireUser } from "@/lib/server/auth";
 import { applicationDTO, eventDTO } from "@/lib/server/serialize";
+import { decodeId } from "@/lib/server/publicId";
 import { availability, zoneOf } from "@/lib/server/stalls";
 
 export const dynamic = "force-dynamic";
 
-const find = (id) =>
-  /^[0-9a-f]{24}$/i.test(id)
-    ? Application.findById(id).populate("event")
+const find = (id) => {
+  const mongoId = decodeId(id);
+  return mongoId
+    ? Application.findById(mongoId).populate("event")
     : Application.findOne({ code: id }).populate("event");
+};
 
 /** GET /api/applications/:id — by Mongo id or BME-xxxx code */
 export const GET = handler(async (req, { params }) => {

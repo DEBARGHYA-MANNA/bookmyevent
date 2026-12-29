@@ -2,6 +2,7 @@ import Event from "@/models/event.model";
 import { badRequest, handler, notFound, ok, readJson } from "@/lib/server/api";
 import { requirePermission } from "@/lib/server/rbac";
 import { eventDTO } from "@/lib/server/serialize";
+import { decodeId } from "@/lib/server/publicId";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,8 @@ export const PATCH = handler(async (req, { params }) => {
   if (!Object.keys(patch).length)
     throw badRequest("Provide `published` and/or `featured`");
 
-  const filter = /^[0-9a-f]{24}$/i.test(id) ? { _id: id } : { slug: id };
+  const mongoId = decodeId(id);
+  const filter = mongoId ? { _id: mongoId } : { slug: id };
   const event = await Event.findOneAndUpdate(filter, { $set: patch }, { new: true })
     .populate("organizer");
   if (!event) throw notFound("Event not found");

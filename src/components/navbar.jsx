@@ -19,7 +19,23 @@ const ROLE_LABELS = { admin: "Admin", organizer: "Organizer", vendor: "Vendor" }
 export default function Navbar() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const { currentUser, logout } = useStore();
+  const { currentUser, logout, apiLive } = useStore();
+
+  // Role-separated navigation: in live mode each role only sees its own
+  // area (anonymous visitors just get Explore + Sign in). Demo fallback
+  // (no DB) keeps the full demo menu.
+  const links = !apiLive
+    ? LINKS
+    : [
+        { href: "/", label: "Explore" },
+        ...(currentUser?.role === "vendor"
+          ? [{ href: "/applications", label: "My bookings" }]
+          : []),
+        ...(currentUser?.role === "organizer"
+          ? [{ href: "/organizer", label: "Organizer" }]
+          : []),
+        ...(currentUser?.role === "admin" ? [{ href: "/admin", label: "Admin" }] : []),
+      ];
 
   const isActive = (href) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
@@ -43,7 +59,7 @@ export default function Navbar() {
         </Link>
 
         <div className="hidden items-center gap-1 md:flex">
-          {LINKS.map((l) => (
+          {links.map((l) => (
             <Link
               key={l.href}
               href={l.href}
@@ -104,7 +120,7 @@ export default function Navbar() {
 
       {open && (
         <div className="mx-auto mt-2 max-w-6xl rounded-3xl border border-cream-50/10 bg-ink-950/95 p-3 backdrop-blur-xl md:hidden">
-          {LINKS.map((l) => (
+          {links.map((l) => (
             <Link
               key={l.href}
               href={l.href}
