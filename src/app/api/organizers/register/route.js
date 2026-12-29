@@ -2,14 +2,14 @@ import Organizer from "@/models/organizer.model";
 import User from "@/models/user.model";
 import { getSettings } from "@/models/settings.model";
 import { badRequest, conflict, created, forbidden, handler, readJson } from "@/lib/server/api";
-import { requireRole } from "@/lib/server/auth";
+import { requirePermission } from "@/lib/server/rbac";
 import { organizerDTO } from "@/lib/server/serialize";
 
 export const dynamic = "force-dynamic";
 
 /** POST /api/organizers/register — attach an organization to the signed-in user */
 export const POST = handler(async (req) => {
-  const user = await requireRole(req, "organizer");
+  const user = await requirePermission(req, "organizers:registerProfile");
   const settings = await getSettings();
   if (!settings.allowOrganizerSignup)
     throw forbidden("Organizer registrations are currently closed");

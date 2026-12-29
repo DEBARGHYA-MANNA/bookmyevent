@@ -23,6 +23,7 @@ const ORDER = { pending: 0, offer: 1, approved: 2, rejected: 3 };
 export default function OrganizerEvent({ id }) {
   const event = useEventById(id);
   const { layout, statuses, stats, apps } = useEventBoard(id);
+  const { currentUser, apiLive, hydrated } = useStore();
 
   const sorted = useMemo(
     () =>
@@ -41,6 +42,49 @@ export default function OrganizerEvent({ id }) {
   }, [apps]);
 
   if (!event || !layout) return <NotFoundPanel />;
+
+  // Live mode RBAC gates (the API enforces ownership server-side as well).
+  if (hydrated && apiLive && currentUser?.role !== "organizer" && currentUser?.role !== "admin") {
+    return (
+      <section className="mx-auto max-w-6xl px-4 pb-4 pt-28 sm:px-6">
+        <div className="surface mx-auto max-w-xl rounded-[2rem] px-8 py-14 text-center">
+          <h1 className="font-display text-2xl font-bold">Organizers only</h1>
+          <p className="mx-auto mt-2 max-w-sm text-sm text-sand-400">
+            Sign in with the organizer account that owns this event.
+          </p>
+          <Link
+            href={`/login?next=${encodeURIComponent(`/organizer/events/${id}`)}`}
+            className="mt-7 inline-flex items-center gap-2 rounded-full bg-brand-400 px-5 py-2.5 font-display text-[13px] font-semibold text-ink-950 transition hover:bg-brand-300"
+          >
+            Sign in
+          </Link>
+        </div>
+      </section>
+    );
+  }
+  if (
+    hydrated &&
+    apiLive &&
+    currentUser?.role === "organizer" &&
+    event.organizerId !== currentUser.organizerId
+  ) {
+    return (
+      <section className="mx-auto max-w-6xl px-4 pb-4 pt-28 sm:px-6">
+        <div className="surface mx-auto max-w-xl rounded-[2rem] px-8 py-14 text-center">
+          <h1 className="font-display text-2xl font-bold">Not your event</h1>
+          <p className="mx-auto mt-2 max-w-sm text-sm text-sand-400">
+            This event belongs to another organizer.
+          </p>
+          <Link
+            href="/organizer"
+            className="mt-7 inline-flex items-center gap-2 rounded-full bg-brand-400 px-5 py-2.5 font-display text-[13px] font-semibold text-ink-950 transition hover:bg-brand-300"
+          >
+            Back to your console
+          </Link>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="mx-auto max-w-6xl px-4 pb-4 pt-28 sm:px-6">

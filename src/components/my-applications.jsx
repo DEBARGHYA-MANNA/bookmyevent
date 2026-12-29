@@ -19,7 +19,7 @@ import { ORDINALS, cn, dateRange, inr } from "@/lib/utils";
 import { StatusBadge, btnPrimary } from "@/components/ui";
 
 export default function MyApplications() {
-  const { applications, hydrated, reset } = useStore();
+  const { applications, hydrated, apiLive, currentUser, reset } = useStore();
 
   const mine = useMemo(
     () =>
@@ -28,6 +28,24 @@ export default function MyApplications() {
         .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt)),
     [applications]
   );
+
+  // Live mode RBAC gate: the vendor desk belongs to signed-in vendors.
+  if (hydrated && apiLive && currentUser?.role !== "vendor") {
+    return (
+      <section className="mx-auto max-w-5xl px-6 pb-4 pt-28">
+        <div className="surface rounded-[2.5rem] px-8 py-16 text-center">
+          <MapPinned size={36} className="mx-auto text-brand-300" />
+          <h1 className="mt-5 font-display text-2xl font-bold">Vendors only</h1>
+          <p className="mx-auto mt-2 max-w-sm text-sm text-sand-400">
+            Sign in with a vendor account to see your applications and offers.
+          </p>
+          <Link href="/login?next=/applications" className={cn(btnPrimary, "mt-7")}>
+            Sign in as vendor <ArrowRight size={15} />
+          </Link>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="mx-auto max-w-5xl px-6 pb-4 pt-28">

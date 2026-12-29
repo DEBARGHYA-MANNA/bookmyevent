@@ -1,6 +1,7 @@
 import Application from "@/models/application.model";
-import { handler, notFound, ok } from "@/lib/server/api";
-import { requireRole } from "@/lib/server/auth";
+import Organizer from "@/models/organizer.model";
+import { forbidden, handler, notFound, ok } from "@/lib/server/api";
+import { requirePermission } from "@/lib/server/rbac";
 import { rejectApplication } from "@/lib/server/allotment";
 import { applicationDTO } from "@/lib/server/serialize";
 
@@ -9,7 +10,12 @@ export const dynamic = "force-dynamic";
 /** POST /api/applications/:id/reject */
 export const POST = handler(async (req, { params }) => {
   const { id } = await params;
-  const user = await requireRole(req, "organizer", "admin");
+  const user = await requirePermission(req, "applications:reject");
+  if (user.role === "organizer") {
+    const org = await Organizer.findById(user.organizer).select("status").lean();
+    if (org?.status !== "active")
+      throw forbidden("Your organizer account is suspended");
+  }
 
   let appId = id;
   if (!/^[0-9a-f]{24}$/i.test(id)) {

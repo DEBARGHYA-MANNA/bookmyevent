@@ -8,7 +8,7 @@ import {
   notFound,
   readJson,
 } from "@/lib/server/api";
-import { requireRole } from "@/lib/server/auth";
+import { requirePermission } from "@/lib/server/rbac";
 import { applicationDTO } from "@/lib/server/serialize";
 import { bookedSet, isValidStallId } from "@/lib/server/stalls";
 
@@ -27,7 +27,7 @@ const code = () =>
  * still-pending preference set is rejected.
  */
 export const POST = handler(async (req) => {
-  const user = await requireRole(req, "vendor");
+  const user = await requirePermission(req, "applications:create");
   const body = await readJson(req);
   const {
     eventSlug,
@@ -41,9 +41,10 @@ export const POST = handler(async (req) => {
     preferences,
   } = body;
 
-  const event = await Event.findOne({ slug: eventSlug });
+  const event = await Event.findOne({ slug: eventSlug }).populate("organizer");
   if (!event) throw notFound("Event not found");
-  if (!event.published) throw conflict("This event is not accepting applications");
+  if (!event.published || event.organizer?.status === "suspended")
+    throw conflict("This event is not accepting applications");
 
   if (!businessName?.trim()) throw badRequest("Business name is required");
   if (!vendorName?.trim()) throw badRequest("Contact person is required");

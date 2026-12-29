@@ -1,6 +1,5 @@
 import { cookies } from "next/headers";
 import jwt from "jsonwebtoken";
-import bcrypt from "bcryptjs";
 import User from "@/models/user.model";
 import { forbidden, unauthorized } from "@/lib/server/api";
 
@@ -8,8 +7,9 @@ const SECRET = process.env.JWT_SECRET || "bookmyevent-dev-secret-change-me";
 const EXPIRES_IN = process.env.JWT_EXPIRES_IN || "7d";
 export const COOKIE = "bme_token";
 
-export const hashPassword = (plain) => bcrypt.hash(plain, 10);
-export const verifyPassword = (plain, hash) => bcrypt.compare(plain, hash);
+// Argon2id hashing lives in passwords.js (legacy bcrypt hashes verify there
+// too and are upgraded on login). Re-exported for existing callers (seed).
+export { hashPassword, verifyPassword } from "@/lib/server/passwords";
 
 export const signToken = (user) =>
   jwt.sign({ sub: String(user._id), role: user.role }, SECRET, {
@@ -37,7 +37,8 @@ export async function currentUser(req) {
   const token = await readToken(req);
   if (!token) return null;
   try {
-    const { sub } = jwt.verify(token, SECRET);
+    // Pin the algorithm so a token can never downgrade to alg=none / HS512.
+    const { sub } = jwt.verify(token, SECRET, { algorithms: ["HS256"] });
     return await User.findById(sub).select("-passwordHash").lean();
   } catch {
     return null;

@@ -1,19 +1,19 @@
 import Settings, { getSettings } from "@/models/settings.model";
 import { badRequest, handler, ok, readJson } from "@/lib/server/api";
-import { requireRole } from "@/lib/server/auth";
+import { requirePermission } from "@/lib/server/rbac";
 import { settingsDTO } from "@/lib/server/serialize";
 
 export const dynamic = "force-dynamic";
 
 /** GET /api/admin/settings */
 export const GET = handler(async (req) => {
-  await requireRole(req, "admin");
+  await requirePermission(req, "admin:access");
   return ok({ settings: settingsDTO(await getSettings()) });
 });
 
 /** PATCH /api/admin/settings — partial update with range validation */
 export const PATCH = handler(async (req) => {
-  await requireRole(req, "admin");
+  await requirePermission(req, "admin:access");
   const body = await readJson(req);
   const patch = {};
 

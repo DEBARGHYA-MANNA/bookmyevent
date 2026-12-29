@@ -9,7 +9,7 @@ import {
   pagination,
   readJson,
 } from "@/lib/server/api";
-import { requireRole } from "@/lib/server/auth";
+import { requirePermission } from "@/lib/server/rbac";
 import { eventDTO } from "@/lib/server/serialize";
 import { availability, validateLayout } from "@/lib/server/stalls";
 import { slugify } from "@/lib/data";
@@ -55,7 +55,7 @@ export const GET = handler(async (req) => {
 
 /** POST /api/events — organizer creates an event + ground layout */
 export const POST = handler(async (req) => {
-  const user = await requireRole(req, "organizer");
+  const user = await requirePermission(req, "events:create");
   const organizer = await Organizer.findById(user.organizer);
   if (!organizer) throw badRequest("Create your organizer profile first");
   if (organizer.status !== "active")

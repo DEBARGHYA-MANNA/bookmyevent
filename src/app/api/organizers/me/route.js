@@ -3,7 +3,7 @@ import Booking from "@/models/booking.model";
 import Event from "@/models/event.model";
 import Organizer from "@/models/organizer.model";
 import { handler, notFound, ok } from "@/lib/server/api";
-import { requireRole } from "@/lib/server/auth";
+import { requirePermission } from "@/lib/server/rbac";
 import { eventDTO, organizerDTO } from "@/lib/server/serialize";
 import { availability } from "@/lib/server/stalls";
 
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 /** GET /api/organizers/me — profile, every owned event (incl. drafts), aggregates */
 export const GET = handler(async (req) => {
-  const user = await requireRole(req, "organizer");
+  const user = await requirePermission(req, "organizers:readOwn");
   const organizer = await Organizer.findById(user.organizer).lean();
   if (!organizer) throw notFound("No organizer profile yet — register one first");
 

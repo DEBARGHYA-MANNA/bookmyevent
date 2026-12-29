@@ -79,6 +79,20 @@ Stalls are **derived, never stored**: zone `A` with `rows:2, cols:6` yields
 | `POST` | `/api/auth/logout` | — | clears the cookie |
 | `GET` | `/api/auth/me` | — | `{ user, organizer }` (nulls when signed out) |
 
+### RBAC & session security
+
+| Role | Who | Can |
+| --- | --- | --- |
+| `vendor` | Stall applicant | Create applications, view **own**, resolve offers (`choose-stall`) |
+| `organizer` | Event host (owns an organizer profile) | Create/update/delete **own** events, review **own** applications (approve → allotment, reject) |
+| `admin` | Platform operator (seeded — cannot self-register) | Everything: settings, organizer verify/suspend, publish/feature any event, moderate any application |
+
+- **Matrix:** `src/lib/permissions.js` is the single source of truth (15 permissions); server enforcement via `requirePermission()` in `src/lib/server/rbac.js` plus ownership checks in services/routes. Suspended organizers cannot create/edit/delete events or approve/reject, and their events stop accepting applications and disappear from public listings.
+- **Passwords:** **Argon2id** for all new hashes; pre-existing bcrypt hashes verify and are upgraded transparently on next successful login. Registration requires 10+ characters with at least one letter and one number.
+- **Sessions:** 7-day JWT (algorithm pinned to HS256) in an `httpOnly`, `SameSite=Lax` cookie (`Secure` in production), or `Authorization: Bearer` for API clients. Self-registration can only mint `vendor`/`organizer` — never `admin`.
+- **Abuse controls:** rate limiting on login/register (10 attempts / 15 min / IP → `429` with retry hint), timing-safe login (dummy-hash verify for unknown emails), CSRF origin check on cookie-authenticated mutations, and security headers (`nosniff`, frame denial, referrer/permissions policies).
+- **UI:** `/login` + `/register` (vendor/organizer picker), navbar session chip + sign-out, and live-mode role gates on the admin panel, organizer console/board, vendor desk and apply wizard. The server is always the authority; UI gates only mirror it. In demo-fallback mode (no DB) the panels keep their previous open behaviour.
+
 ### Events (public)
 
 | Method | Path | Auth | Description |

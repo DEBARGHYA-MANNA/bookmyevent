@@ -1,6 +1,6 @@
 import Application from "@/models/application.model";
 import { handler, ok } from "@/lib/server/api";
-import { requireRole } from "@/lib/server/auth";
+import { requirePermission } from "@/lib/server/rbac";
 import { applicationDTO, eventDTO } from "@/lib/server/serialize";
 import { availability, zoneOf } from "@/lib/server/stalls";
 
@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 /** GET /api/applications/mine — vendor desk (all events, newest first) */
 export const GET = handler(async (req) => {
-  const user = await requireRole(req, "vendor");
+  const user = await requirePermission(req, "applications:read:own");
 
   const docs = await Application.find({ vendor: user._id })
     .populate("event")

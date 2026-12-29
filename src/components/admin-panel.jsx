@@ -34,6 +34,8 @@ export default function AdminPanel() {
     overrides,
     applications,
     hydrated,
+    apiLive,
+    currentUser,
     reset,
     toggleOrganizer,
     toggleVerifyOrganizer,
@@ -51,6 +53,27 @@ export default function AdminPanel() {
   );
 
   const publishedCount = events.filter((e) => e.published !== false).length;
+
+  // Live mode RBAC gate (server-side /api/admin/* is the real authority).
+  if (hydrated && apiLive && currentUser?.role !== "admin") {
+    return (
+      <section className="mx-auto max-w-6xl px-6 pb-4 pt-28">
+        <div className="surface mx-auto max-w-xl rounded-[2rem] px-8 py-14 text-center">
+          <ShieldOff size={32} className="mx-auto text-rose-400" />
+          <h1 className="mt-5 font-display text-2xl font-bold">Admins only</h1>
+          <p className="mx-auto mt-2 max-w-sm text-sm text-sand-400">
+            The platform control room is restricted to the master admin account.
+          </p>
+          <Link
+            href="/login?next=/admin"
+            className="mt-7 inline-flex items-center gap-2 rounded-full bg-brand-400 px-5 py-2.5 font-display text-[13px] font-semibold text-ink-950 transition hover:bg-brand-300"
+          >
+            Sign in as admin
+          </Link>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="mx-auto max-w-6xl px-6 pb-4 pt-28">

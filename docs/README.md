@@ -110,7 +110,16 @@ curl localhost:3000/api/bootstrap   # settings + events + live availability
 ```
 
 Demo logins: `admin@bookmyevent.in / Admin@123`,
-`hello@addaevents.in / Organizer@123`, `vendor@demo.in / Vendor@123`.
+`hello@addaevents.in / Organizer@123`, `vendor@demo.in / Vendor@123`
+(also one-click fill buttons on `/login`).
+
+**RBAC:** three roles — `vendor`, `organizer`, `admin` — enforced server-side
+from the permission matrix in `src/lib/permissions.js` /
+`src/lib/server/rbac.js`, with Argon2id password hashing, httpOnly session
+cookies, auth rate-limiting and CSRF origin checks. Sign up at `/register`
+(vendor/organizer only; admins are seeded), sign in at `/login`. In live
+mode the admin/organizer/vendor panels are role-gated; details in
+[`API.md`](./API.md) §3.
 
 ### Demo tips
 
