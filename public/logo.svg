@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">bookmyevent logo</title>
+  <desc id="desc">An amber ticket on a dark rounded tile — the bookmyevent mark.</desc>
+  <defs>
+    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffc96b"/>
+      <stop offset="0.55" stop-color="#f6a928"/>
+      <stop offset="1" stop-color="#d97f06"/>
+    </linearGradient>
+    <mask id="ticket-cut">
+      <rect x="86" y="181" width="340" height="150" rx="34" fill="#fff"/>
+      <circle cx="86" cy="256" r="24" fill="#000"/>
+      <circle cx="426" cy="256" r="24" fill="#000"/>
+    </mask>
+  </defs>
+
+  <!-- amber gradient tile (matches the navbar brand tile) -->
+  <rect x="28" y="28" width="456" height="456" rx="112" fill="url(#brand)"/>
+
+  <!-- dark ticket with punched side notches -->
+  <g mask="url(#ticket-cut)">
+    <rect x="86" y="181" width="340" height="150" fill="#0a0a0d"/>
+    <circle cx="196" cy="256" r="24" fill="#f6a928"/>
+    <line x1="336" y1="197" x2="336" y2="315" stroke="#f6a928" stroke-width="7" stroke-dasharray="0.1 17" stroke-linecap="round"/>
+  </g>
+</svg>
