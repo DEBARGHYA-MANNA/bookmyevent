@@ -800,10 +800,8 @@ export function StoreProvider({ children }) {
           body: { email, password },
         });
         dispatch({ type: "setUser", user: data.user });
-        try {
-          const me = await fetchJson("/api/auth/me");
-          if (me?.user) dispatch({ type: "setUser", user: me.user });
-        } catch {}
+        // Reload role-scoped state (bootstrap scopes data per caller role).
+        await loadApi().catch(() => {});
         return data.user;
       },
       register: async (payload) => {
@@ -812,6 +810,7 @@ export function StoreProvider({ children }) {
           body: payload,
         });
         dispatch({ type: "setUser", user: data.user });
+        await loadApi().catch(() => {});
         return data.user;
       },
       logout: async () => {

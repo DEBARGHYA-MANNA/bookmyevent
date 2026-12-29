@@ -12,13 +12,15 @@ import {
 import { currentUser } from "@/lib/server/auth";
 import { requirePermission } from "@/lib/server/rbac";
 import { eventDTO } from "@/lib/server/serialize";
+import { decodeId } from "@/lib/server/publicId";
 import { availability, validateLayout } from "@/lib/server/stalls";
 
 export const dynamic = "force-dynamic";
 
 const bySlugOrId = async (slug) => {
-  const query = /^[0-9a-f]{24}$/i.test(slug)
-    ? { $or: [{ slug }, { _id: slug }] }
+  const decoded = decodeId(slug);
+  const query = decoded
+    ? { $or: [{ slug }, { _id: decoded }] }
     : { slug };
   return Event.findOne(query).populate("organizer");
 };

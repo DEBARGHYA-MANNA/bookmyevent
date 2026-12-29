@@ -1,11 +1,13 @@
-/** Shape DB documents into the exact payloads the frontend already understands. */
+/** Shape DB documents into the exact payloads the frontend already understands.
+ *  Raw Mongo ids are never exposed: `_id` fields are omitted and every id
+ *  reference is encoded via publicId.encodeId (see publicId.js). */
+import { encodeId } from "@/lib/server/publicId";
 
 export function eventDTO(event, organizer) {
   const org = organizer || event.organizer;
   const orgObj = org && typeof org === "object" ? org : null;
   return {
     id: event.slug,
-    _id: String(event._id),
     name: event.name,
     tagline: event.tagline,
     category: event.category,
@@ -20,7 +22,7 @@ export function eventDTO(event, organizer) {
     footfall: event.footfall,
     published: event.published,
     featured: event.featured,
-    organizerId: orgObj ? String(orgObj._id) : String(event.organizer),
+    organizerId: encodeId(orgObj ? orgObj._id : event.organizer),
     categories: event.categories,
     about: event.about,
     attractions: event.attractions,
@@ -28,7 +30,7 @@ export function eventDTO(event, organizer) {
     layout: event.layout,
     organizer: orgObj
       ? {
-          id: String(orgObj._id),
+          id: encodeId(orgObj._id),
           name: orgObj.name,
           eventsHosted: orgObj.eventsHosted,
           rating: orgObj.rating,
@@ -40,10 +42,9 @@ export function eventDTO(event, organizer) {
 
 export const applicationDTO = (app) => ({
   id: app.code,
-  _id: String(app._id),
-  eventId: app.event?.slug || String(app.event),
+  eventId: app.event?.slug || encodeId(app.event),
   eventName: app.event?.name,
-  vendorId: String(app.vendor?._id || app.vendor),
+  vendorId: encodeId(app.vendor?._id || app.vendor),
   vendorName: app.vendorName,
   businessName: app.businessName,
   category: app.category,
@@ -59,7 +60,7 @@ export const applicationDTO = (app) => ({
 });
 
 export const organizerDTO = (o) => ({
-  id: String(o._id),
+  id: encodeId(o._id),
   name: o.name,
   contact: o.contact,
   email: o.email,
@@ -91,12 +92,12 @@ export const settingsDTO = (s) => ({
 });
 
 export const userDTO = (u) => ({
-  id: String(u._id),
+  id: encodeId(u._id),
   role: u.role,
   name: u.name,
   email: u.email,
   phone: u.phone,
-  organizerId: u.organizer ? String(u.organizer) : null,
+  organizerId: u.organizer ? encodeId(u.organizer) : null,
 });
 
 function toDay(d) {

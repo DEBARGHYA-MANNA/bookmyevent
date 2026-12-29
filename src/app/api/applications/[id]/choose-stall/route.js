@@ -3,6 +3,7 @@ import { badRequest, handler, notFound, ok, readJson } from "@/lib/server/api";
 import { requirePermission } from "@/lib/server/rbac";
 import { availabilityFor, chooseStall } from "@/lib/server/allotment";
 import { applicationDTO } from "@/lib/server/serialize";
+import { decodeId } from "@/lib/server/publicId";
 
 export const dynamic = "force-dynamic";
 
@@ -18,8 +19,8 @@ export const POST = handler(async (req, { params }) => {
   if (!stallId || !/^[A-H]-\d+$/.test(stallId))
     throw badRequest("A valid stallId like \"B-4\" is required");
 
-  let appId = id;
-  if (!/^[0-9a-f]{24}$/i.test(id)) {
+  let appId = decodeId(id) || id;
+  if (!decodeId(id)) {
     const doc = await Application.findOne({ code: id }).select("_id").lean();
     if (!doc) throw notFound("Application not found");
     appId = doc._id;

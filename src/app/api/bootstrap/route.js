@@ -4,6 +4,8 @@ import Organizer from "@/models/organizer.model";
 import User from "@/models/user.model";
 import { getSettings } from "@/models/settings.model";
 import { handler, ok } from "@/lib/server/api";
+import { currentUser } from "@/lib/server/auth";
+import { encodeId } from "@/lib/server/publicId";
 import {
   applicationDTO,
   eventDTO,
@@ -18,9 +20,14 @@ export const dynamic = "force-dynamic";
  * GET /api/bootstrap
  * One call that boots the whole frontend: settings + public events with
  * their layouts and live stall availability.
+ *
+ * RBAC scoping: organizers/applications are filtered by the caller's role —
+ * admins see everything, organizers only their own records/applications,
+ * vendors only their own applications, anonymous callers none of it.
  */
-export const GET = handler(async () => {
+export const GET = handler(async (req) => {
   const settings = await getSettings();
+  const viewer = await currentUser(req);
 
   const activeOrgs = await Organizer.find({ status: "active" }).select("_id").lean();
   const events = await Event.find({
@@ -38,22 +45,40 @@ export const GET = handler(async () => {
     }))
   );
 
-  // The single-page store also needs every organizer + application to run
-  // the organizer/admin/vendor panels without extra round-trips. (Demo
-  // parity: the JSON-fixture build shipped the same data to every visitor.)
-  const [organizers, applications, demoVendor] = await Promise.all([
-    Organizer.find().sort({ createdAt: 1 }).lean(),
-    Application.find().populate("event").sort({ submittedAt: -1 }).lean(),
-    User.findOne({ email: "vendor@demo.in" }).select("_id").lean(),
-  ]);
+  let organizerDocs = [];
+  let appFilter = null; // null → no applications for this caller
+  let demoVendorId = null;
+
+  if (viewer?.role === "admin") {
+    organizerDocs = await Organizer.find().sort({ createdAt: 1 }).lean();
+    appFilter = {};
+    const demoVendor = await User.findOne({ email: "vendor@demo.in" })
+      .select("_id")
+      .lean();
+    demoVendorId = demoVendor ? encodeId(demoVendor._id) : null;
+  } else if (viewer?.role === "organizer" && viewer.organizer) {
+    const own = await Organizer.findById(viewer.organizer).lean();
+    organizerDocs = own ? [own] : [];
+    const ownEvents = await Event.find({ organizer: viewer.organizer })
+      .select("_id")
+      .lean();
+    appFilter = { event: { $in: ownEvents.map((e) => e._id) } };
+  } else if (viewer?.role === "vendor") {
+    appFilter = { vendor: viewer._id };
+    demoVendorId = encodeId(viewer._id);
+  }
+
+  const applications = appFilter
+    ? await Application.find(appFilter).populate("event").sort({ submittedAt: -1 }).lean()
+    : [];
 
   return ok({
     settings: settingsDTO(settings),
     categories: settings.categories,
     events: payload,
-    organizers: organizers.map(organizerDTO),
+    organizers: organizerDocs.map(organizerDTO),
     applications: applications.map(applicationDTO),
-    // Lets the frontend flag the demo vendor's own applications ("mine").
-    demoVendorId: demoVendor ? String(demoVendor._id) : null,
+    // Lets the frontend flag the signed-in vendor's own applications ("mine").
+    demoVendorId,
   });
 });

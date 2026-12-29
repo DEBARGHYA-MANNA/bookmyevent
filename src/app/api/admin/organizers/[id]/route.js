@@ -2,6 +2,7 @@ import Organizer from "@/models/organizer.model";
 import { badRequest, handler, notFound, ok, readJson } from "@/lib/server/api";
 import { requirePermission } from "@/lib/server/rbac";
 import { organizerDTO } from "@/lib/server/serialize";
+import { decodeId } from "@/lib/server/publicId";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,7 @@ export const PATCH = handler(async (req, { params }) => {
     throw badRequest("Provide `verified` and/or `status`");
 
   const organizer = await Organizer.findByIdAndUpdate(
-    id,
+    decodeId(id) || id,
     { $set: patch },
     { new: true }
   );

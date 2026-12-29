@@ -22,6 +22,13 @@ export async function connectDB() {
   if (cache.conn) return cache.conn;
 
   if (!cache.promise) {
+    if (!process.env.MONGODB_URI && !cache.warned) {
+      cache.warned = true;
+      console.error(
+        "[db] MONGODB_URI is not set — falling back to mongodb://127.0.0.1:27017/bookmyevent. " +
+          "On Vercel set MONGODB_URI (Atlas) in project env vars, then run `npm run seed`."
+      );
+    }
     cache.promise = mongoose
       .connect(MONGODB_URI, {
         bufferCommands: false,
