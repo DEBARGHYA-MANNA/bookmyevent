@@ -1,4 +1,6 @@
+import jwt from "jsonwebtoken";
 import { connectDB } from "@/lib/server/mongoose";
+import { getSettings } from "@/models/settings.model";
 
 /** Thrown by services/controllers to produce a specific HTTP status. */
 export class ApiError extends Error {
@@ -64,11 +66,48 @@ export function handler(fn) {
   return async (req, ctx) => {
     try {
       await connectDB();
+      await assertNotMaintenance(req);
       return await fn(req, ctx);
     } catch (err) {
       return toErrorResponse(err);
     }
   };
+}
+
+/**
+ * Maintenance mode (settings.maintenanceMode): every non-admin route answers
+ * 503 so the frontend can fall back to its demo seed / show a holding state.
+ * Admin routes and the seed endpoint stay reachable for operators.
+ */
+async function assertNotMaintenance(req) {
+  let pathname = "";
+  try {
+    pathname = new URL(req.url).pathname;
+  } catch {
+    return;
+  }
+  if (pathname.startsWith("/api/admin/") || pathname === "/api/seed") return;
+
+  const settings = await getSettings();
+  if (!settings.maintenanceMode) return;
+
+  // Signed-in admins may still pass (token may arrive via header or cookie).
+  let token = null;
+  const header = req.headers.get("authorization");
+  if (header?.startsWith("Bearer ")) token = header.slice(7).trim();
+  if (!token) {
+    const match = (req.headers.get("cookie") || "").match(/(?:^|;\s*)bme_token=([^;]+)/);
+    token = match?.[1] || null;
+  }
+  if (token) {
+    try {
+      const secret = process.env.JWT_SECRET || "bookmyevent-dev-secret-change-me";
+      if (jwt.verify(token, secret).role === "admin") return;
+    } catch {
+      /* invalid token → treated as signed out */
+    }
+  }
+  throw new ApiError(503, "bookmyevent is in maintenance mode — we'll be back shortly.");
 }
 
 /** Safely parse a JSON body. */

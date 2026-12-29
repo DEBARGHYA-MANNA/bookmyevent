@@ -1,8 +1,15 @@
+import Application from "@/models/application.model";
 import Event from "@/models/event.model";
 import Organizer from "@/models/organizer.model";
+import User from "@/models/user.model";
 import { getSettings } from "@/models/settings.model";
 import { handler, ok } from "@/lib/server/api";
-import { eventDTO, settingsDTO } from "@/lib/server/serialize";
+import {
+  applicationDTO,
+  eventDTO,
+  organizerDTO,
+  settingsDTO,
+} from "@/lib/server/serialize";
 import { availability } from "@/lib/server/stalls";
 
 export const dynamic = "force-dynamic";
@@ -31,9 +38,22 @@ export const GET = handler(async () => {
     }))
   );
 
+  // The single-page store also needs every organizer + application to run
+  // the organizer/admin/vendor panels without extra round-trips. (Demo
+  // parity: the JSON-fixture build shipped the same data to every visitor.)
+  const [organizers, applications, demoVendor] = await Promise.all([
+    Organizer.find().sort({ createdAt: 1 }).lean(),
+    Application.find().populate("event").sort({ submittedAt: -1 }).lean(),
+    User.findOne({ email: "vendor@demo.in" }).select("_id").lean(),
+  ]);
+
   return ok({
     settings: settingsDTO(settings),
     categories: settings.categories,
     events: payload,
+    organizers: organizers.map(organizerDTO),
+    applications: applications.map(applicationDTO),
+    // Lets the frontend flag the demo vendor's own applications ("mine").
+    demoVendorId: demoVendor ? String(demoVendor._id) : null,
   });
 });

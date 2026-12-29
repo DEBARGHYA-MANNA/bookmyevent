@@ -2,6 +2,7 @@ import Application from "@/models/application.model";
 import { handler, notFound, ok } from "@/lib/server/api";
 import { requireRole } from "@/lib/server/auth";
 import { rejectApplication } from "@/lib/server/allotment";
+import { applicationDTO } from "@/lib/server/serialize";
 
 export const dynamic = "force-dynamic";
 
@@ -17,9 +18,10 @@ export const POST = handler(async (req, { params }) => {
     appId = doc._id;
   }
 
-  const result = await rejectApplication(
+  await rejectApplication(
     appId,
     user.role === "admin" ? null : user.organizer
   );
-  return ok(result);
+  const appDoc = await Application.findById(appId).populate("event");
+  return ok({ application: applicationDTO(appDoc) });
 });
