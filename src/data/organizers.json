@@ -1,0 +1,30 @@
+[
+  {
+    "id": "org-adda",
+    "name": "Adda Events Collective",
+    "contact": "Sourav Banerjee",
+    "email": "hello@addaevents.in",
+    "phone": "9830104206",
+    "city": "Kolkata",
+    "rating": 4.8,
+    "eventsHosted": 26,
+    "joinedAt": "2023-06-14",
+    "verified": true,
+    "status": "active",
+    "about": "Full-stack festival producers behind some of Salt Lake and New Town's biggest cultural weekends."
+  },
+  {
+    "id": "org-btf",
+    "name": "Bengal Tech Forum",
+    "contact": "Rituparna Sen",
+    "email": "events@bengaltech.club",
+    "phone": "9007071234",
+    "city": "Salt Lake",
+    "rating": 4.7,
+    "eventsHosted": 12,
+    "joinedAt": "2024-01-09",
+    "verified": true,
+    "status": "active",
+    "about": "Sector V's startup community — demo days, expos and founder meetups across the city."
+  }
+]

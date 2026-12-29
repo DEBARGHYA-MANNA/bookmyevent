@@ -1,0 +1,16 @@
+{
+  "siteName": "bookmyevent",
+  "tagline": "The stall-booking layer for Kolkata's live events",
+  "supportEmail": "support@bookmyevent.in",
+  "supportPhone": "+91 33 4000 2026",
+  "commissionPct": 8,
+  "gstPct": 18,
+  "announcement": {
+    "enabled": true,
+    "text": "Kolkata spring season is live — organizers onboard free till 31 Mar 2026."
+  },
+  "categories": ["Music", "Food & Drinks", "Technology", "Art & Culture", "Flea & Lifestyle"],
+  "allowOrganizerSignup": true,
+  "autoVerifyOrganizers": true,
+  "maintenanceMode": false
+}

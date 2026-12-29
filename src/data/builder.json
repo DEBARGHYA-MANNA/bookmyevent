@@ -1,0 +1,103 @@
+{
+  "locations": [
+    "Eco Park, New Town",
+    "Nicco Park, Salt Lake",
+    "Milan Mela Ground, EM Bypass",
+    "Science City, EM Bypass",
+    "Vivekananda Yuba Bharati Krirangan, Salt Lake",
+    "Prinsep Ghat Lawns",
+    "Park Street Maidan",
+    "Rajarhat Central Park",
+    "Howrah Maidan Stadium",
+    "New Town Mela Ground, Action Area III"
+  ],
+  "templates": [
+    {
+      "id": "tpl-riverside",
+      "name": "Riverside Maidan",
+      "desc": "Wide lawn facing a headline stage — suits concerts, melas and food fests.",
+      "features": [
+        { "type": "stage", "label": "Main Stage", "icon": "Music", "x": 9, "y": 0, "w": 6, "h": 2 },
+        { "type": "attraction", "label": "Sky Wheel", "icon": "FerrisWheel", "x": 0, "y": 8, "w": 2, "h": 3 },
+        { "type": "attraction", "label": "Silent Adda", "icon": "Disc3", "x": 22, "y": 8, "w": 2, "h": 3 },
+        { "type": "entry", "label": "Gate B", "x": 22, "y": 5, "w": 2, "h": 2 },
+        { "type": "entry", "label": "Gate A · Main", "x": 10, "y": 15, "w": 4, "h": 2 },
+        { "type": "service", "label": "Crew Only", "x": 0, "y": 5, "w": 2, "h": 2 }
+      ],
+      "zones": [
+        { "id": "A", "name": "Front Circle", "tier": "Premium", "price": 18500, "x": 9, "y": 3, "w": 6, "rows": 2, "cols": 6 },
+        { "id": "B", "name": "West Deck", "tier": "Standard", "price": 12000, "x": 2, "y": 3, "w": 5, "rows": 2, "cols": 5 },
+        { "id": "C", "name": "East Deck", "tier": "Standard", "price": 12000, "x": 17, "y": 3, "w": 5, "rows": 2, "cols": 5 },
+        { "id": "D", "name": "Lawn Bazaar", "tier": "Value", "price": 8500, "x": 8, "y": 8, "w": 8, "rows": 2, "cols": 8 },
+        { "id": "E", "name": "South Row", "tier": "Value", "price": 7000, "x": 9, "y": 12, "w": 6, "rows": 1, "cols": 6 }
+      ]
+    },
+    {
+      "id": "tpl-avenue",
+      "name": "Expo Avenue",
+      "desc": "A central food-court island with stall rows on both flanks — footfall flows evenly.",
+      "features": [
+        { "type": "stage", "label": "Central Stage", "icon": "Music", "x": 9, "y": 0, "w": 6, "h": 2 },
+        { "type": "attraction", "label": "Food Court", "icon": "CookingPot", "x": 10, "y": 5, "w": 4, "h": 2 },
+        { "type": "attraction", "label": "Kids Zone", "icon": "Sparkles", "x": 2, "y": 14, "w": 3, "h": 2 },
+        { "type": "entry", "label": "West Gate", "x": 0, "y": 8, "w": 2, "h": 2 },
+        { "type": "entry", "label": "East Gate", "x": 22, "y": 8, "w": 2, "h": 2 },
+        { "type": "entry", "label": "Main Entry", "x": 10, "y": 15, "w": 4, "h": 2 },
+        { "type": "service", "label": "Cold Storage", "x": 20, "y": 14, "w": 3, "h": 2 }
+      ],
+      "zones": [
+        { "id": "A", "name": "Prime Row West", "tier": "Prime", "price": 22000, "x": 1, "y": 3, "w": 5, "rows": 3, "cols": 5 },
+        { "id": "B", "name": "Prime Row East", "tier": "Prime", "price": 22000, "x": 18, "y": 3, "w": 5, "rows": 3, "cols": 5 },
+        { "id": "C", "name": "Signature Lane", "tier": "Signature", "price": 15000, "x": 3, "y": 10, "w": 6, "rows": 2, "cols": 6 },
+        { "id": "D", "name": "Classic Alley", "tier": "Classic", "price": 10500, "x": 15, "y": 10, "w": 6, "rows": 2, "cols": 6 }
+      ]
+    },
+    {
+      "id": "tpl-arena",
+      "name": "Stadium Concourse",
+      "desc": "Two premium concourses up top, standard districts below — expo and hackathon ready.",
+      "features": [
+        { "type": "stage", "label": "Main Arena", "icon": "Presentation", "x": 9, "y": 0, "w": 6, "h": 2 },
+        { "type": "attraction", "label": "Fan Zone", "icon": "Bot", "x": 10, "y": 5, "w": 4, "h": 2 },
+        { "type": "attraction", "label": "Drone Port", "icon": "Rocket", "x": 0, "y": 9, "w": 2, "h": 3 },
+        { "type": "attraction", "label": "Lounge", "icon": "BatteryCharging", "x": 21, "y": 9, "w": 2, "h": 3 },
+        { "type": "entry", "label": "East Entry", "x": 22, "y": 5, "w": 2, "h": 2 },
+        { "type": "entry", "label": "Main Entry", "x": 10, "y": 15, "w": 4, "h": 2 },
+        { "type": "service", "label": "Loading Dock", "icon": "Wrench", "x": 0, "y": 13, "w": 2, "h": 2 }
+      ],
+      "zones": [
+        { "id": "A", "name": "Concourse West", "tier": "Premium", "price": 30000, "x": 2, "y": 3, "w": 5, "rows": 3, "cols": 5 },
+        { "id": "B", "name": "Concourse East", "tier": "Premium", "price": 30000, "x": 17, "y": 3, "w": 5, "rows": 3, "cols": 5 },
+        { "id": "C", "name": "Maker District", "tier": "Standard", "price": 22000, "x": 7, "y": 9, "w": 5, "rows": 2, "cols": 5 },
+        { "id": "D", "name": "Cloud Corner", "tier": "Standard", "price": 22000, "x": 13, "y": 9, "w": 5, "rows": 2, "cols": 5 }
+      ]
+    }
+  ],
+  "vendorCategories": {
+    "Music": ["Food & Beverage", "Merchandise", "Art & Installations", "Beverages"],
+    "Food & Drinks": ["Food Trucks", "Regional & Pice", "Desserts & Mishti", "Beverages"],
+    "Technology": ["SaaS & Cloud", "Hardware & IoT", "Robotics & AI", "Marketing & Services"],
+    "Art & Culture": ["Handicrafts", "Prints & Posters", "Workshops", "Books & Zines"],
+    "Flea & Lifestyle": ["Thrift & Vintage", "Home Decor", "Plants & Garden", "Accessories"]
+  },
+  "defaultPerks": [
+    "Power & water hookup per stall",
+    "Night security with CCTV coverage",
+    "Vendor parking bay",
+    "Waste management & housekeeping"
+  ],
+  "accentByCategory": {
+    "Music": "#F6A928",
+    "Food & Drinks": "#FF6A3D",
+    "Technology": "#5C7CFF",
+    "Art & Culture": "#A78BFA",
+    "Flea & Lifestyle": "#34D399"
+  },
+  "imageByCategory": {
+    "Music": "/images/music-fest.jpg",
+    "Food & Drinks": "/images/food-fest.jpg",
+    "Technology": "/images/tech-expo.jpg",
+    "Art & Culture": "/images/hero.jpg",
+    "Flea & Lifestyle": "/images/hero.jpg"
+  }
+}

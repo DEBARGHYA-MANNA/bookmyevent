@@ -1,0 +1,83 @@
+[
+  {
+    "id": "hooghly-beats",
+    "name": "Hooghly Beats Music Fest",
+    "tagline": "Three riverside nights of indie, folk-fusion and electronica.",
+    "category": "Music",
+    "city": "Kolkata · Salt Lake",
+    "venue": "Nicco Park Open Arena",
+    "address": "Sector IV, Bidhannagar, Kolkata 700106",
+    "startDate": "2026-03-20",
+    "endDate": "2026-03-22",
+    "gatesOpen": "4:00 PM onwards",
+    "image": "/images/music-fest.jpg",
+    "accent": "#F6A928",
+    "footfall": 42000,
+    "published": true,
+    "featured": true,
+    "organizerId": "org-adda",
+    "categories": ["Food & Beverage", "Merchandise", "Art & Installations", "Beverages"],
+    "about": "Hooghly Beats turns the Nicco Park Open Arena into Kolkata's loudest open-air dance floor. Three evenings of Bengali indie, folk-fusion and electronic headliners on a 40-foot LED mancha, backed by a ferris wheel, a silent adda dome and a curated bazaar of food and merch stalls. Vendors get captive crowds between sets and a late-night second wind after the closing act.",
+    "attractions": [
+      { "icon": "Music", "name": "Main Mancha", "desc": "10,000-capacity open arena with a 40-ft LED wall" },
+      { "icon": "Disc3", "name": "Silent Adda Dome", "desc": "250 headsets, three DJ channels, zero curfew" },
+      { "icon": "FerrisWheel", "name": "Sky Wheel", "desc": "100-ft wheel with views over the Salt Lake skyline" }
+    ],
+    "perks": ["Power & water hookups per stall", "Dedicated vendor parking at Sector V gate", "Night security with CCTV coverage", "On-ground branding slots for top sellers"],
+    "organizer": { "name": "Adda Events Collective", "eventsHosted": 26, "rating": 4.8 }
+  },
+  {
+    "id": "eco-eats",
+    "name": "Eco Eats Food Carnival",
+    "tagline": "Kolkata's biggest open-air food weekend — 200 flavours, one glowing avenue.",
+    "category": "Food & Drinks",
+    "city": "Kolkata · New Town",
+    "venue": "Eco Park, Gate No. 1 Grounds",
+    "address": "Action Area II, New Town, Kolkata 700156",
+    "startDate": "2026-04-03",
+    "endDate": "2026-04-05",
+    "gatesOpen": "12:00 PM onwards",
+    "image": "/images/food-fest.jpg",
+    "accent": "#FF6A3D",
+    "footfall": 65000,
+    "published": true,
+    "featured": false,
+    "organizerId": "org-adda",
+    "categories": ["Food Trucks", "Regional & Pice", "Desserts & Mishti", "Beverages"],
+    "about": "Eco Eats occupies the Gate No. 1 lawns of Eco Park — a single glowing avenue of food trucks, pice-hotel counters and mishti labs running along the water. Celebrity cooks run live fire counters at the Kitchen Ghat while the Brew Adda keeps glasses full till ten. With Eco Park's own weekend crowd added in, stall vendors routinely sell out by day two.",
+    "attractions": [
+      { "icon": "CookingPot", "name": "Live Kitchen Ghat", "desc": "10 celebrity chef counters with open-flame shows" },
+      { "icon": "Beer", "name": "Brew Adda", "desc": "Craft taps, feni cocktails and zero-proof brews" },
+      { "icon": "Sparkles", "name": "Mishti Lab", "desc": "Nolen gur soft serve and live rosogolla counters" }
+    ],
+    "perks": ["Commercial gas & water points", "Shared cold-chain room", "FSSAI helpdesk on site", "Eco Park shuttle stop branding"],
+    "organizer": { "name": "Adda Events Collective", "eventsHosted": 26, "rating": 4.8 }
+  },
+  {
+    "id": "banglar-tech",
+    "name": "Banglar Tech Utsav",
+    "tagline": "East India's startup mela — demos, drones and deal-making.",
+    "category": "Technology",
+    "city": "Kolkata · EM Bypass",
+    "venue": "Science City Open Grounds",
+    "address": "JBS Haldane Avenue, Kolkata 700046",
+    "startDate": "2026-05-08",
+    "endDate": "2026-05-10",
+    "gatesOpen": "9:00 AM onwards",
+    "image": "/images/tech-expo.jpg",
+    "accent": "#5C7CFF",
+    "footfall": 28000,
+    "published": true,
+    "featured": false,
+    "organizerId": "org-btf",
+    "categories": ["SaaS & Cloud", "Hardware & IoT", "Robotics & AI", "Marketing & Services"],
+    "about": "Banglar Tech Utsav is three days of product demos, founder keynotes and investor walk-throughs on the Science City lawns. Booth vendors get scanned leads from 28,000+ attendees, a shot at the Launchpad pitch stage for top-rated booths, and direct access to 90+ VCs and enterprise buyers flying in for the weekend.",
+    "attractions": [
+      { "icon": "Presentation", "name": "Keynote Pandal", "desc": "Unicorn founders & VCs, 18 sessions over 3 days" },
+      { "icon": "Bot", "name": "Robotics Row", "desc": "Live robot demos and drone shows at dusk" },
+      { "icon": "Rocket", "name": "Launchpad Mancha", "desc": "40 startup pitches, ₹2 Cr in announced grants" }
+    ],
+    "perks": ["Lead-scanning app included", "High-speed Wi-Fi & 16A power per booth", "Investor lounge access passes", "Demo-slot lottery for all exhibitors"],
+    "organizer": { "name": "Bengal Tech Forum", "eventsHosted": 12, "rating": 4.7 }
+  }
+]
