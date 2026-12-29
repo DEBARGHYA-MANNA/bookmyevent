@@ -57,9 +57,10 @@ bookmyevent/
 │   │       └── seed.js            # fixtures → MongoDB
 │   ├── models/                    # Mongoose schemas (6 collections)
 │   └── app/api/                   # 23 REST route handlers
-├── jsconfig.json                  # @/* path alias
-├── next.config.mjs
-└── tsconfig.json                  # CI-only config for `tsc --noEmit`
+├── public/
+│   └── images/                    # hero, event photos, ground-map demo
+├── jsconfig.json                  # @/* path alias (pure JavaScript — no tsconfig)
+└── next.config.mjs
 ```
 
 **Rule of thumb:** `app/` files stay tiny (metadata + `generateStaticParams` +

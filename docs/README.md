@@ -73,12 +73,10 @@ event — so one business can run several stalls. An organizer may create
 | State | React `useReducer` + Context | Persisted to `localStorage` |
 | Data | JSON files in `src/data/` | Swap for REST calls later |
 
-> **No TypeScript.** The repo contains zero `.ts`/`.tsx` source files.
-> `jsconfig.json` provides the `@/*` alias. A root `tsconfig.json` is kept
-> **only** as a tooling/CI config (`allowJs: true`, `checkJs: false`) so
-> `tsc --noEmit` can run as a syntax gate; it type-checks nothing.
-> `next-env.d.ts` is an ambient declaration file Next.js regenerates on every
-> build — it is gitignored and contains no project code.
+> **No TypeScript.** The repo is pure JavaScript (JSX): zero `.ts`/`.tsx`
+> files, no `tsconfig.json`, and no `typescript`/`@types/*` dependencies.
+> `jsconfig.json` provides the `@/*` alias. All static images live in
+> `public/images/` and are served at `/images/...`.
 
 ---
 
