@@ -257,14 +257,22 @@ The allotment service is the heart of the system and is proven against a
 cascade to their next free preference, zero duplicates. Details and the full
 endpoint table are in [`API.md`](./API.md).
 
-## 9. Swapping JSON for the real backend
+## 9. Frontend ↔ backend wiring (implemented)
 
-The UI never imports JSON directly — it goes through `lib/data.js` selectors and
-`lib/store.jsx` actions. To integrate the Express API:
+`lib/store.jsx` is connected to the API in `src/app/api/` with **no component
+changes** — every component still talks to the same store actions/selectors:
 
-1. Replace the `seedState()` initializer with a `GET /api/bootstrap` fetch.
-2. Turn each reducer action into an optimistic update + `fetch` call
-   (the action names already match the endpoint names in `BACKEND_PROMPT.md`).
-3. Delete `src/data/*.json` and the `localStorage` persistence effect.
-
-**No component changes required.**
+1. **Boot** — on mount the store fetches `GET /api/bootstrap` (settings +
+   public events with layouts/availability, plus all organizers and
+   applications) and merges `GET /api/admin/events` so drafts appear in the
+   organizer/admin panels. API availability is converted into the store's
+   sparse `overrides` booked-stall diff, so `statusMap()`/`eventStats()` keep
+   working unchanged.
+2. **Mutations** — each action dispatches its local transition immediately
+   (optimistic), then calls its endpoint (mapping in `API.md` §7) as the
+   seeded demo account for that role, and reconciles with the server DTO +
+   fresh availability. Admin toggles/settings revert if the call fails.
+3. **Fallback** — if the API is unreachable or the DB is unseeded, the store
+   remains in demo mode (JSON fixtures + `localStorage`) instead of breaking.
+   `src/data/*.json` therefore stays: it feeds `POST /api/seed`, SSG params
+   and the builder resources.

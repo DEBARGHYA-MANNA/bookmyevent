@@ -8,15 +8,22 @@
  */
 import { readFileSync } from "node:fs";
 
-const env = Object.fromEntries(
-  readFileSync(new URL("../.env", import.meta.url), "utf8")
-    .split("\n")
-    .filter((l) => l.trim() && !l.startsWith("#"))
-    .map((l) => {
-      const i = l.indexOf("=");
-      return [l.slice(0, i).trim(), l.slice(i + 1).trim()];
-    })
-);
+function loadDotEnv() {
+  try {
+    return Object.fromEntries(
+      readFileSync(new URL("../.env", import.meta.url), "utf8")
+        .split("\n")
+        .filter((l) => l.trim() && !l.startsWith("#"))
+        .map((l) => {
+          const i = l.indexOf("=");
+          return [l.slice(0, i).trim(), l.slice(i + 1).trim()];
+        })
+    );
+  } catch {
+    return {}; // no .env file — rely on process.env / BASE_URL only
+  }
+}
+const env = loadDotEnv();
 
 const BASE = process.env.BASE_URL || "http://localhost:3000";
 const token = process.env.SEED_TOKEN || env.SEED_TOKEN;

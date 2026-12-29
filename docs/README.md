@@ -19,19 +19,22 @@ This is the documentation index. Start here, then dive deeper:
 ## 1. What this project is
 
 A Next.js App Router application (JavaScript, Tailwind CSS v4) with **two
-interchangeable data layers**:
+interchangeable data layers** behind one store (`src/lib/store.jsx`):
 
-1. **Demo mode (default UI)** — the React UI reads JSON fixtures from
-   `src/data/` and persists mutations to `localStorage`, so the whole product
-   is explorable with zero infrastructure.
-2. **Live API** — a complete **MongoDB + Mongoose** backend implemented as
-   Next.js route handlers under `src/app/api/`. Auth, events, the ground-map
-   builder, applications, race-safe stall allotment and admin moderation are
-   all implemented and tested. See [`API.md`](./API.md).
+1. **Live API (used whenever the database is up)** — a complete
+   **MongoDB + Mongoose** backend implemented as Next.js route handlers under
+   `src/app/api/`. Auth, events, the ground-map builder, applications,
+   race-safe stall allotment and admin moderation are all implemented. The
+   frontend boots from `GET /api/bootstrap` and syncs every action to its
+   endpoint — see [`API.md`](./API.md) §7.
+2. **Demo fallback** — if the API/DB is unreachable (no `MONGODB_URI`, or the
+   DB is not seeded yet), the same UI quietly falls back to the JSON fixtures
+   in `src/data/` + `localStorage`, so the product stays explorable with zero
+   infrastructure and a fresh deploy is never blank.
 
 The API ships in the same deployment as the frontend — no second server
-process. Point the UI at it by swapping the store's seed initializer for
-`GET /api/bootstrap` (mapping table in `API.md` §7).
+process and no CORS. Copy `.env.example` to `.env`, set `MONGODB_URI`
+(MongoDB Atlas on Vercel), run `npm run seed`, and the UI goes live.
 
 ### Three panels, one platform
 
@@ -70,8 +73,8 @@ event — so one business can run several stalls. An organizer may create
 | Styling | **Tailwind CSS v4** | Theme tokens in `src/app/globals.css` via `@theme` |
 | Icons | `lucide-react` | Tree-shaken per-icon imports |
 | Fonts | `next/font` (Space Grotesk + Inter) | Self-hosted, zero layout shift |
-| State | React `useReducer` + Context | Persisted to `localStorage` |
-| Data | JSON files in `src/data/` | Swap for REST calls later |
+| State | React `useReducer` + Context (`src/lib/store.jsx`) | Boots from `/api/bootstrap`; demo fallback uses `localStorage` |
+| Data | MongoDB via Mongoose (`/api/*` route handlers) | JSON fixtures in `src/data/` seed the DB + power the fallback |
 
 > **No TypeScript.** The repo is pure JavaScript (JSX): zero `.ts`/`.tsx`
 > files, no `tsconfig.json`, and no `typescript`/`@types/*` dependencies.
@@ -93,7 +96,7 @@ Other scripts:
 npm run build        # production build
 npm run start        # serve the production build
 npm run lint         # eslint
-node scripts/seed.mjs  # load the Kolkata dataset into MongoDB (server must be running)
+npm run seed         # load the Kolkata dataset into MongoDB (server must be running)
 ```
 
 ### Running the API

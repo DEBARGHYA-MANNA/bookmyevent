@@ -311,16 +311,21 @@ CLIENT_ORIGIN=http://localhost:3000
 
 ---
 
-## Integration notes (frontend side)
+## Integration notes (frontend side) — ✅ implemented
 
-Once the backend exists, the Next.js app needs **no component changes**:
+The Next.js frontend is wired to the shipped API with **no component changes**
+(see `API.md` §7 for the action → endpoint table):
 
-1. **Bootstrap** — replace `seedState()` in `src/lib/store.jsx` with a
-   `GET /api/bootstrap` fetch inside the existing hydration `useEffect`.
-2. **Mutations** — each reducer action becomes an optimistic dispatch plus a
-   `fetch` call; on failure, dispatch a rollback. Names already line up 1:1.
-3. **Availability** — `statusMap()` / `eventStats()` in `src/lib/data.js` can
-   either keep computing locally from the layout, or be replaced by
-   `GET /api/events/:slug/stalls`, which returns the identical shape.
-4. **Delete** `src/data/*.json`, the `localStorage` effect, and `src/db/`
-   (the leftover Postgres health probe) once the API is live.
+1. **Bootstrap** — the store fetches `GET /api/bootstrap` on mount (extended
+   to also return organizers/applications), merges `/api/admin/events` for
+   drafts, and converts server availability into its sparse booked-stall
+   `overrides`, so the local `statusMap()`/`eventStats()` helpers keep
+   producing identical results.
+2. **Mutations** — each action is an optimistic dispatch plus a `fetch` to
+   its endpoint, reconciled with the server DTO/availability on success
+   (admin toggles/settings roll back on failure). Calls use the seeded demo
+   accounts, since the UI intentionally has no sign-in screens.
+3. **Fallback** — if the API/DB is down or unseeded, the store stays on the
+   JSON fixtures + `localStorage` demo mode. `src/data/*.json` is therefore
+   kept (it feeds `/api/seed`, SSG params and builder resources) rather than
+   deleted.

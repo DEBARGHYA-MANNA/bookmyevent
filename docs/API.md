@@ -25,7 +25,7 @@ SEED_TOKEN=let-me-seed
 npm run dev          # or: npm run build && npm run start
 
 # 3. Load the Kolkata demo dataset
-node scripts/seed.mjs
+npm run seed          # = node scripts/seed.mjs (see .env.example)
 ```
 
 > **Transactions:** the allotment service uses a MongoDB transaction when the
@@ -207,10 +207,25 @@ Stalls are **derived, never stored**: zone `A` with `rows:2, cols:6` yields
 
 ---
 
-## 7. Wiring the existing frontend
+## 7. Wiring the existing frontend — ✅ done
 
-The UI currently runs on JSON fixtures + `localStorage`. Each store action in
-`src/lib/store.jsx` maps 1:1 to an endpoint:
+The store in `src/lib/store.jsx` is connected to this API with **no component
+changes**: it boots from `GET /api/bootstrap` (which also returns `organizers`,
+`applications` and `demoVendorId` so the panels have everything they need),
+merges the admin event list for drafts, applies each mutation optimistically,
+then syncs it to its endpoint and reconciles with the server response
+(including fresh stall availability after allotments). Calls authenticate as
+the seeded demo accounts (see `DEMO_PASSWORDS` in the store) because the UI
+intentionally has no sign-in screens.
+
+**Graceful fallback:** if the API/DB is unreachable (e.g. a deployment without
+`MONGODB_URI`, or an unseeded database), the store stays on the JSON fixtures
++ `localStorage` demo mode so the site is never blank. Seed the database and
+the next load switches to live mode automatically. The JSON fixtures stay in
+the repo — they are what `POST /api/seed` imports, plus SSG params and the
+event-builder resources.
+
+Each store action maps 1:1 to an endpoint:
 
 | Store action | Endpoint |
 | --- | --- |

@@ -2,6 +2,7 @@ import Application from "@/models/application.model";
 import { badRequest, handler, notFound, ok, readJson } from "@/lib/server/api";
 import { requireRole } from "@/lib/server/auth";
 import { availabilityFor, chooseStall } from "@/lib/server/allotment";
+import { applicationDTO } from "@/lib/server/serialize";
 
 export const dynamic = "force-dynamic";
 
@@ -25,11 +26,11 @@ export const POST = handler(async (req, { params }) => {
   }
 
   const result = await chooseStall(appId, stallId, user._id);
-  const app = await Application.findById(appId).select("event").lean();
+  const appDoc = await Application.findById(appId).populate("event");
 
   return ok({
-    application: result.application,
+    application: applicationDTO(appDoc),
     allottedStallId: result.allotted,
-    availability: await availabilityFor(app.event),
+    availability: await availabilityFor(appDoc.event?._id),
   });
 });
